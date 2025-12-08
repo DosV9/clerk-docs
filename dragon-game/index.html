@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>용용이 게임</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #000;
+        }
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        // 게임 요소
+        const dragon = {
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            width: 50,
+            height: 40,
+            color: 'green',
+            speed: 5
+        };
+
+        const monsters = [];
+        for (let i = 0; i < 5; i++) {
+            monsters.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * (canvas.height - 100),
+                width: 30,
+                height: 30,
+                color: 'red',
+                speed: Math.random() * 2 + 1
+            });
+        }
+
+        const stars = [];
+        for (let i = 0; i < 100; i++) {
+            stars.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                radius: Math.random() * 2,
+                color: 'white'
+            });
+        }
+
+        // 키 입력
+        const keys = {};
+        window.addEventListener('keydown', (e) => keys[e.key] = true);
+        window.addEventListener('keyup', (e) => keys[e.key] = false);
+
+        function drawDragon() {
+            ctx.fillStyle = dragon.color;
+            ctx.fillRect(dragon.x, dragon.y, dragon.width, dragon.height);
+        }
+
+        function drawMonsters() {
+            monsters.forEach(monster => {
+                ctx.fillStyle = monster.color;
+                ctx.fillRect(monster.x, monster.y, monster.width, monster.height);
+            });
+        }
+
+        function drawStars() {
+            stars.forEach(star => {
+                ctx.fillStyle = star.color;
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        function drawSea() {
+            ctx.fillStyle = 'blue';
+            ctx.fillRect(0, canvas.height - 50, canvas.width, 50);
+        }
+
+        function update() {
+            // 용 이동
+            if (keys['ArrowUp']) dragon.y -= dragon.speed;
+            if (keys['ArrowDown']) dragon.y += dragon.speed;
+            if (keys['ArrowLeft']) dragon.x -= dragon.speed;
+            if (keys['ArrowRight']) dragon.x += dragon.speed;
+
+            // 화면 경계
+            if (dragon.x < 0) dragon.x = 0;
+            if (dragon.y < 0) dragon.y = 0;
+            if (dragon.x + dragon.width > canvas.width) dragon.x = canvas.width - dragon.width;
+            if (dragon.y + dragon.height > canvas.height) dragon.y = canvas.height - dragon.height;
+
+            // 몬스터 이동
+            monsters.forEach(monster => {
+                monster.x += monster.speed;
+                if (monster.x > canvas.width) {
+                    monster.x = 0;
+                    monster.y = Math.random() * (canvas.height - 100);
+                }
+            });
+
+            // 충돌 감지
+            for (let i = monsters.length - 1; i >= 0; i--) {
+                const monster = monsters[i];
+                if (
+                    dragon.x < monster.x + monster.width &&
+                    dragon.x + dragon.width > monster.x &&
+                    dragon.y < monster.y + monster.height &&
+                    dragon.y + dragon.height > monster.y
+                ) {
+                    monsters.splice(i, 1);
+                }
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawStars();
+            drawSea();
+            drawDragon();
+            drawMonsters();
+
+            if (monsters.length === 0) {
+                ctx.fillStyle = 'white';
+                ctx.font = '48px serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('승리!', canvas.width / 2, canvas.height / 2);
+            }
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        gameLoop();
+    </script>
+</body>
+</html>
