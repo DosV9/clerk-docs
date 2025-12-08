@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>두더지 잡기 게임</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            text-align: center;
+        }
+        #game-board {
+            width: 300px;
+            height: 300px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            border: 2px solid black;
+        }
+        .hole {
+            width: 100px;
+            height: 100px;
+            border: 1px solid black;
+            box-sizing: border-box;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="brown"/></svg>');
+            background-size: 80% 80%;
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+        .mole {
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="60" r="30" fill="gray"/><circle cx="40" cy="55" r="5" fill="black"/><circle cx="60" cy="55" r="5" fill="black"/><ellipse cx="50" cy="70" rx="10" ry="5" fill="pink"/></svg>');
+        }
+        .sweet-potato {
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><ellipse cx="50" cy="50" rx="40" ry="25" fill="orange" transform="rotate(45 50 50)"/></svg>');
+        }
+        #game-over {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <h1>두더지 잡기 게임</h1>
+    <h2>점수: <span id="score">0</span></h2>
+    <div id="game-board">
+        <div class="hole"></div>
+        <div class="hole"></div>
+        <div class="hole"></div>
+        <div class="hole"></div>
+        <div class="hole"></div>
+        <div class="hole"></div>
+        <div class="hole"></div>
+        <div class="hole"></div>
+        <div class="hole"></div>
+    </div>
+    <div id="game-over">
+        <h2>게임 오버!</h2>
+        <button id="restart">다시 시작</button>
+    </div>
+
+    <script>
+        const holes = document.querySelectorAll('.hole');
+        const scoreBoard = document.querySelector('#score');
+        const gameOverDiv = document.querySelector('#game-over');
+        const restartButton = document.querySelector('#restart');
+        let score = 0;
+        let lastHole;
+        let timeUp = false;
+        let moleTimer;
+        let gameSpeed = 1000;
+
+        function randomTime(min, max) {
+            return Math.round(Math.random() * (max - min) + min);
+        }
+
+        function randomHole(holes) {
+            const idx = Math.floor(Math.random() * holes.length);
+            const hole = holes[idx];
+            if (hole === lastHole) {
+                return randomHole(holes);
+            }
+            lastHole = hole;
+            return hole;
+        }
+
+        function peep() {
+            const time = randomTime(200, gameSpeed);
+            const hole = randomHole(holes);
+            hole.classList.add('mole');
+            moleTimer = setTimeout(() => {
+                hole.classList.remove('mole');
+                if (!timeUp) peep();
+            }, time);
+        }
+
+        function startGame() {
+            scoreBoard.textContent = 0;
+            score = 0;
+            gameSpeed = 1000;
+            timeUp = false;
+            gameOverDiv.style.display = 'none';
+            if (moleTimer) {
+                clearTimeout(moleTimer);
+            }
+            peep();
+            setTimeout(() => {
+                timeUp = true;
+                gameOverDiv.style.display = 'block';
+                clearTimeout(moleTimer);
+            }, 30000); // 30초 동안 게임 실행
+        }
+
+        function bonk(e) {
+            if (!e.isTrusted || timeUp) return;
+            if (this.classList.contains('mole')) {
+                score++;
+                this.classList.remove('mole');
+                this.classList.add('sweet-potato');
+                setTimeout(() => {
+                    this.classList.remove('sweet-potato');
+                }, 500);
+                scoreBoard.textContent = score;
+
+                if (score > 0 && score % 5 === 0 && gameSpeed > 300) {
+                    gameSpeed -= 100;
+                }
+            }
+        }
+
+        holes.forEach(hole => hole.addEventListener('click', bonk));
+        restartButton.addEventListener('click', startGame);
+
+        startGame();
+    </script>
+</body>
+</html>
