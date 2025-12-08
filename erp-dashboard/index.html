@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>고구마 스낵 공장 ERP 시스템</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap');
+        body {
+            font-family: 'Noto Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        #erp-container {
+            max-width: 1600px;
+            margin: auto;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        #header {
+            background-color: #1a237e;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        #header h1 {
+            margin: 0;
+            font-size: 2em;
+        }
+        #header-info {
+            display: flex;
+            justify-content: space-between;
+            max-width: 600px;
+            margin: 10px auto 0;
+            font-size: 1.1em;
+        }
+        #main-content {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            padding: 20px;
+        }
+        .panel {
+            background-color: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .panel h2 {
+            margin-top: 0;
+            border-bottom: 2px solid #1a237e;
+            padding-bottom: 10px;
+            color: #1a237e;
+        }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+        }
+        .kpi-item {
+            text-align: center;
+        }
+        .kpi-item label {
+            font-size: 0.9em;
+            color: #666;
+            display: block;
+            margin-bottom: 5px;
+        }
+        .kpi-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #1a237e;
+        }
+        .kpi-item.net-profit .kpi-value {
+            color: #2e7d32;
+        }
+        #status-indicators {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+        }
+        .status {
+            text-align: center;
+        }
+        .indicator {
+            display: inline-block;
+            padding: 8px 15px;
+            border-radius: 15px;
+            font-weight: bold;
+            color: white;
+            background-color: #6c757d; /* Idle */
+        }
+        .indicator.running {
+            background-color: #28a745; /* Running */
+        }
+        .indicator.idle {
+            background-color: #6c757d; /* Idle */
+        }
+        .indicator.error {
+            background-color: #dc3545; /* Error */
+        }
+        #materials-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        #materials-table th, #materials-table td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        #materials-table th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        #chart-panel {
+            grid-column: span 2;
+        }
+    </style>
+</head>
+<body>
+    <div id="erp-container">
+        <header id="header">
+            <h1>고구마 스낵 공장 ERP 시스템</h1>
+            <div id="header-info">
+                <span>오늘의 생산 목표: 1,000개</span>
+                <span id="clock"></span>
+            </div>
+        </header>
+        <main id="main-content">
+            <div id="production-panel" class="panel">
+                <h2>실시간 생산 현황</h2>
+                <div class="kpi-grid">
+                    <div class="kpi-item">
+                        <label>현재 생산량</label>
+                        <div id="production-count" class="kpi-value">0</div>
+                    </div>
+                    <div class="kpi-item">
+                        <label>시간당 생산 속도</label>
+                        <div id="production-speed" class="kpi-value">0</div>
+                    </div>
+                    <div class="kpi-item">
+                        <label>목표 달성 예상 시간</label>
+                        <div id="completion-time" class="kpi-value">N/A</div>
+                    </div>
+                </div>
+                <div id="status-indicators">
+                    <div id="machine-status" class="status">
+                        <label>설비 상태</label>
+                        <span class="indicator running">가동중</span>
+                    </div>
+                    <div id="worker-status" class="status">
+                        <label>작업자 상태</label>
+                        <span class="indicator">근무중</span>
+                    </div>
+                </div>
+            </div>
+            <div id="materials-panel" class="panel">
+                <h2>자재 소요 및 재고 현황</h2>
+                <table id="materials-table">
+                    <thead>
+                        <tr>
+                            <th>자재명</th>
+                            <th>배치당 필요량</th>
+                            <th>현재고</th>
+                            <th>재주문점</th>
+                            <th>공급업체</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- 자재 데이터는 JS로 동적 생성 -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="finance-panel" class="panel">
+                <h2>매입 및 매출 대시보드</h2>
+                <div class="kpi-grid">
+                    <div class="kpi-item">
+                        <label>총 매입 비용 (오늘)</label>
+                        <div id="purchase-cost" class="kpi-value">₩0</div>
+                    </div>
+                    <div class="kpi-item">
+                        <label>총 판매 수익 (오늘)</label>
+                        <div id="sales-revenue" class="kpi-value">₩0</div>
+                    </div>
+                    <div class="kpi-item net-profit">
+                        <label>순이익</label>
+                        <div id="net-profit" class="kpi-value">₩0</div>
+                    </div>
+                </div>
+            </div>
+            <div id="chart-panel" class="panel">
+                <h2>실시간 생산/매출/매입 트렌드</h2>
+                <canvas id="erp-chart"></canvas>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const productionCountEl = document.getElementById('production-count');
+            const productionSpeedEl = document.getElementById('production-speed');
+            const completionTimeEl = document.getElementById('completion-time');
+            const machineStatusIndicator = document.querySelector('#machine-status .indicator');
+            const clockEl = document.getElementById('clock');
+            const materialsTableBody = document.querySelector('#materials-table tbody');
+            const purchaseCostEl = document.getElementById('purchase-cost');
+            const salesRevenueEl = document.getElementById('sales-revenue');
+            const netProfitEl = document.getElementById('net-profit');
+
+            const PRODUCTION_TARGET = 1000;
+            let productionCount = 0;
+            let purchaseCost = 0;
+            let salesRevenue = 0;
+            const startTime = new Date();
+
+            const materials = [
+                { name: '고구마', perBatch: '20kg', stock: 500, reorder: 100, supplier: '햇살 농장' },
+                { name: '설탕', perBatch: '5kg', stock: 200, reorder: 50, supplier: '단맛 설탕' },
+                { name: '식용유', perBatch: '10L', stock: 300, reorder: 80, supplier: '맑은 기름' },
+                { name: '포장 필름', perBatch: '100m', stock: 2000, reorder: 500, supplier: '튼튼 포장' },
+                { name: '박스', perBatch: '50개', stock: 1000, reorder: 200, supplier: '튼튼 포장' },
+                { name: '시즈닝', perBatch: '1kg', stock: 50, reorder: 10, supplier: '맛의 비법' },
+                { name: '정제수', perBatch: '20L', stock: 1000, reorder: 200, supplier: '깨끗한 물' },
+                { name: '유화제', perBatch: '0.5kg', stock: 20, reorder: 5, supplier: '화학 솔루션' },
+                { name: '안정제', perBatch: '0.5kg', stock: 20, reorder: 5, supplier: '화학 솔루션' },
+                { name: '라벨', perBatch: '1000개', stock: 5000, reorder: 1000, supplier: '프린트 마스터' }
+            ];
+
+            function populateMaterialsTable() {
+                materialsTableBody.innerHTML = '';
+                materials.forEach(m => {
+                    const row = document.createElement('tr');
+                    if (m.stock < m.reorder) {
+                        row.style.backgroundColor = '#ffcdd2';
+                    }
+                    row.innerHTML = `
+                        <td>${m.name}</td>
+                        <td>${m.perBatch}</td>
+                        <td>${m.stock}</td>
+                        <td>${m.reorder}</td>
+                        <td>${m.supplier}</td>
+                    `;
+                    materialsTableBody.appendChild(row);
+                });
+            }
+
+            function updateClock() {
+                const now = new Date();
+                clockEl.textContent = now.toLocaleTimeString('ko-KR');
+            }
+
+            function updateDashboard() {
+                // Simulate production increase
+                const productionIncrease = Math.floor(Math.random() * 5) + 1;
+                if (productionCount < PRODUCTION_TARGET) {
+                    productionCount += productionIncrease;
+                }
+                productionCountEl.textContent = productionCount.toLocaleString();
+
+                // Calculate production speed
+                const elapsedTimeHours = (new Date() - startTime) / (1000 * 60 * 60);
+                const productionSpeed = Math.round(productionCount / (elapsedTimeHours || 1));
+                productionSpeedEl.textContent = `${productionSpeed.toLocaleString()}/hr`;
+
+                // Calculate estimated completion time
+                if (productionSpeed > 0) {
+                    const remaining = PRODUCTION_TARGET - productionCount;
+                    const remainingHours = remaining / productionSpeed;
+                    const completionDate = new Date(new Date().getTime() + remainingHours * 60 * 60 * 1000);
+                    completionTimeEl.textContent = completionDate.toLocaleTimeString('ko-KR');
+                } else {
+                    completionTimeEl.textContent = 'N/A';
+                }
+
+                // Simulate machine status
+                const machineStatusRoll = Math.random();
+                if (machineStatusRoll < 0.95) {
+                    machineStatusIndicator.textContent = '가동중';
+                    machineStatusIndicator.className = 'indicator running';
+                } else if (machineStatusRoll < 0.98) {
+                    machineStatusIndicator.textContent = '유휴';
+                    machineStatusIndicator.className = 'indicator idle';
+                } else {
+                    machineStatusIndicator.textContent = '에러';
+                    machineStatusIndicator.className = 'indicator error';
+                }
+
+                // Simulate financial data
+                purchaseCost += Math.random() * 10000;
+                salesRevenue += Math.random() * 25000;
+                const netProfit = salesRevenue - purchaseCost;
+
+                purchaseCostEl.textContent = `₩${Math.round(purchaseCost).toLocaleString()}`;
+                salesRevenueEl.textContent = `₩${Math.round(salesRevenue).toLocaleString()}`;
+                netProfitEl.textContent = `₩${Math.round(netProfit).toLocaleString()}`;
+
+                // Update chart
+                updateChart(productionCount, purchaseCost, salesRevenue);
+            }
+
+            // Chart.js setup
+            const ctx = document.getElementById('erp-chart').getContext('2d');
+            const erpChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: '생산량',
+                            data: [],
+                            borderColor: '#1e88e5',
+                            backgroundColor: 'rgba(30, 136, 229, 0.1)',
+                            fill: true,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: '매출',
+                            data: [],
+                            borderColor: '#43a047',
+                            backgroundColor: 'rgba(67, 160, 71, 0.1)',
+                            fill: true,
+                            yAxisID: 'y1'
+                        },
+                        {
+                            label: '매입',
+                            data: [],
+                            borderColor: '#e53935',
+                            backgroundColor: 'rgba(229, 57, 53, 0.1)',
+                            fill: true,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    animation: {
+                        duration: 500
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                maxRotation: 0,
+                                autoSkip: true,
+                                maxTicksLimit: 10
+                            }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: '생산량 (개)'
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: {
+                                display: true,
+                                text: '금액 (원)'
+                            },
+                            grid: {
+                                drawOnChartArea: false
+                            }
+                        }
+                    }
+                }
+            });
+
+            function updateChart(prod, cost, revenue) {
+                const now = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                erpChart.data.labels.push(now);
+                erpChart.data.datasets[0].data.push(prod);
+                erpChart.data.datasets[1].data.push(revenue);
+                erpChart.data.datasets[2].data.push(cost);
+
+                // Limit data points for performance
+                const maxDataPoints = 30;
+                if (erpChart.data.labels.length > maxDataPoints) {
+                    erpChart.data.labels.shift();
+                    erpChart.data.datasets.forEach(dataset => {
+                        dataset.data.shift();
+                    });
+                }
+                erpChart.update('none');
+            }
+
+            // Initial setup
+            populateMaterialsTable();
+            updateClock();
+
+            // Set intervals for updates
+            setInterval(updateClock, 1000);
+            setInterval(updateDashboard, 2000);
+        });
+    </script>
+</body>
+</html>
